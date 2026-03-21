@@ -164,7 +164,7 @@ const Dashboard = () => {
     <div className="p-3 md:p-6 space-y-4">
       {/* Header & Filters */}
       <div className="space-y-3">
-        <h1 className="text-base md:text-2xl font-bold">لوحة التحكم</h1>
+        <h1 className="text-base md:text-2xl font-bold">Dashboard</h1>
         
         <div className="flex flex-wrap gap-2 items-end">
           <Select value={filterType} onValueChange={(v) => setFilterType(v as FilterType)}>
