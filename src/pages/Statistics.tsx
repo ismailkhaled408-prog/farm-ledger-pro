@@ -153,11 +153,13 @@ const Statistics = () => {
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div>
-                      <p className="text-[9px] text-muted-foreground">{filterType === "supplier" ? "مشتريات" : "عليه"}</p>
+                      {/* هنا غيرنا الكلمة بناءً على نوع الشريك */}
+                      <p className="text-[9px] text-muted-foreground">{s.type === "supplier" ? "له" : "عليه"}</p>
                       <p className="text-xs font-bold text-destructive">{s.totalDebit.toLocaleString("ar-EG")}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] text-muted-foreground">دفع</p>
+                      {/* وهنا كمان */}
+                      <p className="text-[9px] text-muted-foreground">{s.type === "supplier" ? "دفعنا له" : "دفع"}</p>
                       <p className="text-xs font-bold text-success">{s.totalCredit.toLocaleString("ar-EG")}</p>
                     </div>
                     <div>
