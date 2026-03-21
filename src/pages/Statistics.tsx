@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, TrendingUp, ShoppingCart, DollarSign } from "lucide-react";
+import { CalendarIcon, TrendingUp, ShoppingCart } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -66,10 +66,9 @@ const Statistics = () => {
     statsMap.set(t.partner_id, existing);
   });
 
-  // حساب المتبقي والأرباح
+  // حساب المتبقي
   const clientDebts = totalSales - totalCollected; // المديونيات اللي بره
   const supplierRemaining = totalPurchases - totalPaid; // المتبقي علينا
-  const netProfit = totalSales - totalPurchases; // أرباح المبيعات (المبيعات - المشتريات)
 
   const stats = Array.from(statsMap.values()).sort((a, b) => (b.totalDebit - b.totalCredit) - (a.totalDebit - a.totalCredit));
 
@@ -117,7 +116,7 @@ const Statistics = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {/* كارت إجمالي المبيعات */}
         <Card className="border border-border/30 bg-card/60">
           <CardContent className="p-3 text-center flex flex-col justify-between h-full">
@@ -148,24 +147,6 @@ const Statistics = () => {
             <div className="flex justify-between items-center text-[10px] md:text-xs text-muted-foreground bg-muted/40 p-2 rounded-lg mt-2 font-semibold">
               <span className="flex-1 border-l border-border/50">المدفوع: {totalPaid.toLocaleString("ar-EG")}</span>
               <span className="flex-1">المتبقي: {supplierRemaining.toLocaleString("ar-EG")}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* كارت أرباح المبيعات */}
-        <Card className="border border-border/30 bg-card/60">
-          <CardContent className="p-3 text-center flex flex-col justify-between h-full">
-            <div>
-              <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center mx-auto mb-2", netProfit >= 0 ? "bg-primary/10" : "bg-destructive/10")}>
-                <DollarSign className={cn("h-4 w-4", netProfit >= 0 ? "text-primary" : "text-destructive")} />
-              </div>
-              <p className="text-xs text-muted-foreground font-bold">أرباح المبيعات</p>
-              <p className={cn("text-lg md:text-xl font-extrabold my-1", netProfit >= 0 ? "text-primary" : "text-destructive")}>
-                {netProfit.toLocaleString("ar-EG")}
-              </p>
-            </div>
-            <div className="text-[10px] md:text-xs text-muted-foreground bg-muted/40 p-2 rounded-lg mt-2 font-semibold">
-              الفرق بين المبيعات والمشتريات
             </div>
           </CardContent>
         </Card>
