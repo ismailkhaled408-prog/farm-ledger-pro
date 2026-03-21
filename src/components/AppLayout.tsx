@@ -17,7 +17,6 @@ const navItems = [
   { to: "/settings", label: "الإعدادات", icon: Settings },
 ];
 
-// Bottom nav shows only 5 items max for mobile
 const bottomNavItems = navItems.slice(0, 5);
 
 const NavItemContent = ({ item, onClick }: { item: typeof navItems[0]; onClick?: () => void }) => (
@@ -49,9 +48,10 @@ const AppLayout = () => {
 
   if (isMobile) {
     return (
-      <div className="flex flex-col min-h-screen">
-        <header className="bg-sidebar text-sidebar-foreground px-4 py-2.5 flex items-center justify-between shrink-0 border-b border-sidebar-border">
-          <h1 className="text-base font-bold truncate">🐔 {businessName}</h1>
+      <div className="flex flex-col min-h-screen bg-background">
+        {/* Compact mobile header */}
+        <header className="bg-sidebar text-sidebar-foreground px-4 py-2 flex items-center justify-between shrink-0 border-b border-sidebar-border">
+          <h1 className="text-sm font-bold truncate flex-1">🐔 {businessName}</h1>
           <Button variant="ghost" size="icon" className="text-sidebar-foreground h-8 w-8" onClick={() => setSheetOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
@@ -72,12 +72,13 @@ const AppLayout = () => {
           </SheetContent>
         </Sheet>
 
-        <main className="flex-1 overflow-auto pb-16">
+        <main className="flex-1 overflow-auto pb-[4.5rem]">
           <Outlet />
         </main>
 
-        <nav className="no-print fixed bottom-0 inset-x-0 bg-sidebar/95 backdrop-blur-lg text-sidebar-foreground border-t border-sidebar-border z-40">
-          <div className="flex justify-around items-center h-14 px-1">
+        {/* Bottom Navigation - professional iOS style */}
+        <nav className="no-print fixed bottom-0 inset-x-0 bg-sidebar/98 backdrop-blur-xl text-sidebar-foreground border-t border-sidebar-border z-40 safe-area-bottom">
+          <div className="flex justify-around items-end h-16 px-2 pt-1 pb-1">
             {bottomNavItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -85,20 +86,25 @@ const AppLayout = () => {
                 end={item.to === "/"}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-all text-[10px] font-bold min-w-0 relative",
+                    "flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-2xl transition-all min-w-[3.5rem] relative",
                     isActive
                       ? "text-primary"
-                      : "text-sidebar-foreground/50"
+                      : "text-sidebar-foreground/40"
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute -top-0.5 w-6 h-1 rounded-full bg-primary" />
+                      <span className="absolute -top-1 w-8 h-1 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]" />
                     )}
-                    <item.icon className="h-5 w-5" />
-                    <span className="truncate">{item.label}</span>
+                    <div className={cn(
+                      "flex items-center justify-center w-8 h-8 rounded-xl transition-all",
+                      isActive ? "bg-primary/15 scale-110" : ""
+                    )}>
+                      <item.icon className={cn("h-[1.15rem] w-[1.15rem]", isActive && "stroke-[2.5]")} />
+                    </div>
+                    <span className={cn("text-[9px] font-bold leading-tight", isActive && "text-primary")}>{item.label}</span>
                   </>
                 )}
               </NavLink>

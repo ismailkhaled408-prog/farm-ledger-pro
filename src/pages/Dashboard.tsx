@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, TrendingDown, TrendingUp, DollarSign, ChevronDown, ChevronUp, ShoppingCart, Wallet } from "lucide-react";
+import { Users, ChevronDown, ChevronUp, ShoppingCart, Wallet, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Section = "debtors" | "recent" | null;
@@ -49,7 +49,6 @@ const Dashboard = () => {
   const totalCredit = filteredTransactions.reduce((sum, t) => sum + Number(t.credit), 0);
   const netBalance = totalDebit - totalCredit;
 
-  // Partner balances
   const partnerBalances = new Map<string, { name: string; balance: number; type: string }>();
   filteredTransactions.forEach((t) => {
     const p = t.partners as any;
@@ -76,42 +75,43 @@ const Dashboard = () => {
       label: filterType === "supplier" ? "الموردين" : filterType === "client" ? "العملاء" : "الشركاء",
       value: totalPartners,
       icon: Users,
-      gradient: "from-primary/20 to-primary/5",
-      iconColor: "text-primary",
+      color: "text-primary",
+      bg: "bg-primary/10",
       action: () => navigate("/partners"),
     },
     {
       label: filterType === "supplier" ? "المشتريات" : "المديونيات",
       value: totalDebit.toLocaleString("ar-EG"),
       icon: ShoppingCart,
-      gradient: "from-destructive/20 to-destructive/5",
-      iconColor: "text-destructive",
+      color: "text-destructive",
+      bg: "bg-destructive/10",
       action: () => toggle("debtors"),
     },
     {
       label: filterType === "supplier" ? "المدفوع لهم" : "المدفوعات",
       value: totalCredit.toLocaleString("ar-EG"),
       icon: Wallet,
-      gradient: "from-success/20 to-success/5",
-      iconColor: "text-success",
+      color: "text-success",
+      bg: "bg-success/10",
       action: () => toggle("recent"),
     },
     {
       label: "صافي الأرصدة",
       value: netBalance.toLocaleString("ar-EG"),
-      icon: DollarSign,
-      gradient: netBalance > 0 ? "from-destructive/20 to-destructive/5" : "from-success/20 to-success/5",
-      iconColor: netBalance > 0 ? "text-destructive" : "text-success",
+      icon: Scale,
+      color: netBalance > 0 ? "text-destructive" : "text-success",
+      bg: netBalance > 0 ? "bg-destructive/10" : "bg-success/10",
       action: () => toggle("debtors"),
     },
   ];
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg md:text-2xl font-bold">لوحة التحكم</h1>
+    <div className="p-3 md:p-6 space-y-3">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-base md:text-2xl font-bold">لوحة التحكم</h1>
         <Select value={filterType} onValueChange={(v) => setFilterType(v as FilterType)}>
-          <SelectTrigger className="w-28 h-9 text-xs">
+          <SelectTrigger className="w-24 h-8 text-[11px] rounded-lg border-border/50">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -122,101 +122,102 @@ const Dashboard = () => {
         </Select>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* KPI Cards - 2x2 grid */}
+      <div className="grid grid-cols-2 gap-2.5">
         {kpis.map((kpi) => (
           <Card
             key={kpi.label}
-            className={cn("cursor-pointer active:scale-[0.97] transition-all border-0 bg-gradient-to-br", kpi.gradient)}
+            className="cursor-pointer active:scale-[0.97] transition-all border border-border/30 bg-card/60 backdrop-blur-sm overflow-hidden"
             onClick={kpi.action}
           >
-            <CardContent className="p-3 flex flex-col gap-1">
+            <CardContent className="p-3 flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground font-medium">{kpi.label}</span>
-                <kpi.icon className={cn("h-4 w-4", kpi.iconColor)} />
+                <span className="text-[10px] text-muted-foreground font-medium leading-tight">{kpi.label}</span>
+                <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center", kpi.bg)}>
+                  <kpi.icon className={cn("h-3.5 w-3.5", kpi.color)} />
+                </div>
               </div>
-              <div className={cn("text-base md:text-xl font-bold", kpi.iconColor)}>{kpi.value}</div>
+              <div className={cn("text-lg font-extrabold tracking-tight", kpi.color)}>{kpi.value}</div>
             </CardContent>
           </Card>
         ))}
       </div>
 
       {/* Top Debtors */}
-      <Card className="border-0 bg-card/80">
-        <CardHeader
-          className="cursor-pointer flex flex-row items-center justify-between p-3 pb-2"
+      <Card className="border border-border/30 bg-card/60 overflow-hidden">
+        <button
+          className="w-full flex items-center justify-between p-3 text-right"
           onClick={() => toggle("debtors")}
         >
-          <CardTitle className="text-sm font-bold">
+          <span className="text-xs font-bold">
             {filterType === "supplier" ? "أعلى الموردين المستحقين" : "أعلى العملاء المدينين"}
-          </CardTitle>
-          {openSection === "debtors" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </CardHeader>
+          </span>
+          {openSection === "debtors" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+        </button>
         {openSection === "debtors" && (
-          <CardContent className="p-3 pt-0">
+          <div className="px-3 pb-3 space-y-1.5">
             {topDebtors.length === 0 ? (
-              <p className="text-muted-foreground text-xs">لا توجد بيانات</p>
+              <p className="text-muted-foreground text-[11px] text-center py-2">لا توجد بيانات</p>
             ) : (
-              <div className="space-y-2">
-                {topDebtors.map((d, i) => (
-                  <div key={i} className="flex justify-between items-center bg-muted/30 rounded-lg p-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium">{d.name}</span>
-                      <span className={cn(
-                        "text-[9px] px-1.5 py-0.5 rounded-full font-bold",
-                        d.type === "supplier"
-                          ? "bg-accent/20 text-accent"
-                          : "bg-primary/20 text-primary"
-                      )}>
-                        {d.type === "supplier" ? "مورد" : "عميل"}
-                      </span>
+              topDebtors.map((d, i) => (
+                <div key={i} className="flex justify-between items-center bg-muted/40 rounded-lg p-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={cn(
+                      "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0",
+                      d.type === "supplier" ? "bg-accent/20 text-accent" : "bg-primary/20 text-primary"
+                    )}>
+                      {i + 1}
                     </div>
-                    <span className="font-bold text-xs text-destructive">{d.balance.toLocaleString("ar-EG")}</span>
+                    <span className="text-xs font-semibold truncate">{d.name}</span>
+                    <span className={cn(
+                      "text-[8px] px-1.5 py-0.5 rounded-full font-bold shrink-0",
+                      d.type === "supplier" ? "bg-accent/15 text-accent" : "bg-primary/15 text-primary"
+                    )}>
+                      {d.type === "supplier" ? "مورد" : "عميل"}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <span className="font-bold text-xs text-destructive shrink-0 mr-2">{d.balance.toLocaleString("ar-EG")}</span>
+                </div>
+              ))
             )}
-          </CardContent>
+          </div>
         )}
       </Card>
 
       {/* Recent Transactions */}
-      <Card className="border-0 bg-card/80">
-        <CardHeader
-          className="cursor-pointer flex flex-row items-center justify-between p-3 pb-2"
+      <Card className="border border-border/30 bg-card/60 overflow-hidden">
+        <button
+          className="w-full flex items-center justify-between p-3 text-right"
           onClick={() => toggle("recent")}
         >
-          <CardTitle className="text-sm font-bold">آخر العمليات</CardTitle>
-          {openSection === "recent" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </CardHeader>
+          <span className="text-xs font-bold">آخر العمليات</span>
+          {openSection === "recent" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+        </button>
         {openSection === "recent" && (
-          <CardContent className="p-3 pt-0">
+          <div className="px-3 pb-3 space-y-1">
             {recentTransactions.length === 0 ? (
-              <p className="text-muted-foreground text-xs">لا توجد عمليات</p>
+              <p className="text-muted-foreground text-[11px] text-center py-2">لا توجد عمليات</p>
             ) : (
-              <div className="space-y-1.5">
-                {recentTransactions.map((t) => {
-                  const partnerType = (t.partners as any)?.type;
-                  return (
-                    <div key={t.id} className="flex justify-between items-center text-xs bg-muted/30 rounded-lg p-2 gap-2">
-                      <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                        <span className={cn(
-                          "shrink-0 w-1.5 h-1.5 rounded-full",
-                          partnerType === "supplier" ? "bg-accent" : "bg-primary"
-                        )} />
-                        <span className="font-medium truncate">{(t.partners as any)?.name}</span>
-                        <span className="text-muted-foreground truncate hidden sm:inline">- {t.description}</span>
-                      </div>
-                      <div className="shrink-0">
-                        {Number(t.debit) > 0 && <span className="text-destructive font-bold">{Number(t.debit).toLocaleString("ar-EG")}</span>}
-                        {Number(t.credit) > 0 && <span className="text-success font-bold">{Number(t.credit).toLocaleString("ar-EG")}</span>}
-                      </div>
+              recentTransactions.map((t) => {
+                const partnerType = (t.partners as any)?.type;
+                return (
+                  <div key={t.id} className="flex justify-between items-center text-[11px] bg-muted/40 rounded-lg p-2.5 gap-2">
+                    <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                      <span className={cn(
+                        "shrink-0 w-1.5 h-1.5 rounded-full",
+                        partnerType === "supplier" ? "bg-accent" : "bg-primary"
+                      )} />
+                      <span className="font-semibold truncate">{(t.partners as any)?.name}</span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="shrink-0">
+                      {Number(t.debit) > 0 && <span className="text-destructive font-bold">{Number(t.debit).toLocaleString("ar-EG")}</span>}
+                      {Number(t.credit) > 0 && <span className="text-success font-bold">{Number(t.credit).toLocaleString("ar-EG")}</span>}
+                    </div>
+                  </div>
+                );
+              })
             )}
-          </CardContent>
+          </div>
         )}
       </Card>
     </div>

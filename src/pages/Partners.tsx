@@ -4,11 +4,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, Pencil, Trash2, Phone, User, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
 type Partner = Database["public"]["Tables"]["partners"]["Row"];
@@ -73,32 +74,70 @@ const Partners = () => {
     setOpen(true);
   };
 
+  const clients = partners?.filter((p) => p.type === "client") ?? [];
+  const suppliers = partners?.filter((p) => p.type === "supplier") ?? [];
+
+  const PartnerCard = ({ p }: { p: Partner }) => (
+    <Card className="border border-border/30 bg-card/60">
+      <CardContent className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className={cn(
+              "w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
+              p.type === "supplier" ? "bg-accent/15" : "bg-primary/15"
+            )}>
+              {p.type === "supplier"
+                ? <Truck className="h-4 w-4 text-accent" />
+                : <User className="h-4 w-4 text-primary" />
+              }
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold truncate">{p.name}</p>
+              {p.phone && (
+                <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                  <Phone className="h-2.5 w-2.5" /> {p.phone}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex gap-1 shrink-0">
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => openEdit(p)}>
+              <Pencil className="h-3 w-3 text-primary" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg" onClick={() => deleteMutation.mutate(p.id)}>
+              <Trash2 className="h-3 w-3 text-destructive" />
+            </Button>
+          </div>
+        </div>
+        {p.notes && <p className="text-[10px] text-muted-foreground mt-2 truncate">{p.notes}</p>}
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+    <div className="p-3 md:p-6 space-y-3">
       <div className="flex justify-between items-center gap-2">
-        <h1 className="text-xl md:text-2xl font-bold">العملاء والموردين</h1>
+        <h1 className="text-base md:text-2xl font-bold">العملاء والموردين</h1>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openNew} className="gap-2">
-              <PlusCircle className="h-4 w-4" />
-              إضافة شريك
+            <Button onClick={openNew} size="sm" className="gap-1.5 text-xs h-8 rounded-lg">
+              <PlusCircle className="h-3.5 w-3.5" />
+              إضافة
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
             <DialogHeader>
               <DialogTitle>{editing ? "تعديل" : "إضافة"} شريك</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 mt-4">
+            <div className="space-y-3 mt-3">
               <div>
-                <label className="text-sm font-medium">الاسم</label>
-                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="اسم العميل/المورد" />
+                <label className="text-xs font-medium mb-1 block">الاسم</label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="اسم العميل/المورد" className="h-9 text-sm" />
               </div>
               <div>
-                <label className="text-sm font-medium">النوع</label>
+                <label className="text-xs font-medium mb-1 block">النوع</label>
                 <Select value={form.type ?? "client"} onValueChange={(v) => setForm({ ...form, type: v as "client" | "supplier" })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="client">عميل</SelectItem>
                     <SelectItem value="supplier">مورد</SelectItem>
@@ -106,15 +145,15 @@ const Partners = () => {
                 </Select>
               </div>
               <div>
-                <label className="text-sm font-medium">رقم التليفون</label>
-                <Input value={form.phone ?? ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" />
+                <label className="text-xs font-medium mb-1 block">رقم التليفون</label>
+                <Input value={form.phone ?? ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01xxxxxxxxx" className="h-9 text-sm" />
               </div>
               <div>
-                <label className="text-sm font-medium">ملاحظات</label>
-                <Textarea value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." />
+                <label className="text-xs font-medium mb-1 block">ملاحظات</label>
+                <Textarea value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." className="text-sm min-h-[60px]" />
               </div>
               <Button
-                className="w-full"
+                className="w-full h-9 text-sm"
                 disabled={!form.name || saveMutation.isPending}
                 onClick={() => saveMutation.mutate(editing ? { ...form, id: editing.id } : form)}
               >
@@ -125,45 +164,35 @@ const Partners = () => {
         </Dialog>
       </div>
 
-      <div className="overflow-x-auto -mx-4 md:mx-0">
-      <Table className="min-w-[500px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead>الاسم</TableHead>
-            <TableHead>النوع</TableHead>
-            <TableHead className="hidden sm:table-cell">التليفون</TableHead>
-            <TableHead className="hidden md:table-cell">ملاحظات</TableHead>
-            <TableHead className="w-20">إجراءات</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow><TableCell colSpan={5} className="text-center">جاري التحميل...</TableCell></TableRow>
-          ) : partners?.length === 0 ? (
-            <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">لا يوجد شركاء</TableCell></TableRow>
-          ) : (
-            partners?.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-medium">{p.name}</TableCell>
-                <TableCell>{p.type === "client" ? "عميل" : "مورد"}</TableCell>
-                <TableCell className="hidden sm:table-cell">{p.phone ?? "-"}</TableCell>
-                <TableCell className="hidden md:table-cell max-w-48 truncate">{p.notes ?? "-"}</TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(p.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+      {isLoading ? (
+        <p className="text-center text-muted-foreground text-sm py-8">جاري التحميل...</p>
+      ) : (
+        <div className="space-y-4">
+          {clients.length > 0 && (
+            <div className="space-y-2">
+              <h2 className="text-xs font-bold text-primary flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5" /> العملاء ({clients.length})
+              </h2>
+              <div className="grid gap-2">
+                {clients.map((p) => <PartnerCard key={p.id} p={p} />)}
+              </div>
+            </div>
           )}
-        </TableBody>
-      </Table>
-      </div>
+          {suppliers.length > 0 && (
+            <div className="space-y-2">
+              <h2 className="text-xs font-bold text-accent flex items-center gap-1.5">
+                <Truck className="h-3.5 w-3.5" /> الموردين ({suppliers.length})
+              </h2>
+              <div className="grid gap-2">
+                {suppliers.map((p) => <PartnerCard key={p.id} p={p} />)}
+              </div>
+            </div>
+          )}
+          {!partners?.length && (
+            <p className="text-center text-muted-foreground text-sm py-8">لا يوجد شركاء بعد</p>
+          )}
+        </div>
+      )}
     </div>
   );
 };
