@@ -1,3 +1,6 @@
+import { Navigate } from "react-router-dom";
+export const Index = () => <Navigate to="/" replace />;
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -43,21 +46,36 @@ const Dashboard = () => {
   );
 
   const filteredTransactions = transactions?.filter((t) => filteredPartnerIds.has(t.partner_id)) ?? [];
-
   const totalPartners = partners?.filter((p) => filterType === "all" || p.type === filterType).length ?? 0;
-  const totalDebit = filteredTransactions.reduce((sum, t) => sum + Number(t.debit), 0);
-  const totalCredit = filteredTransactions.reduce((sum, t) => sum + Number(t.credit), 0);
-  const netBalance = totalDebit - totalCredit;
+
+  // الحسابات المفصولة
+  let moneyOwedToUs = 0; // فلوس لينا (عند العملاء)
+  let moneyWeOwe = 0; // فلوس علينا (للموردين)
 
   const partnerBalances = new Map<string, { name: string; balance: number; type: string }>();
+  
   filteredTransactions.forEach((t) => {
     const p = t.partners as any;
     const name = p?.name ?? "غير معروف";
     const type = p?.type ?? "client";
     const existing = partnerBalances.get(t.partner_id) ?? { name, balance: 0, type };
+    
+    // الميزانية لكل شريك
     existing.balance += Number(t.debit) - Number(t.credit);
     partnerBalances.set(t.partner_id, existing);
   });
+
+  // تجميع الفلوس بناءً على نوع الشريك
+  partnerBalances.forEach((partner) => {
+    if (partner.type === "client") {
+      moneyOwedToUs += partner.balance; // لو الرصيد موجب يبقى لينا
+    } else if (partner.type === "supplier") {
+      moneyWeOwe += partner.balance; // لو الرصيد موجب يبقى علينا للمورد
+    }
+  });
+
+  // الصافي الكلي: اللي لينا ناقص اللي علينا
+  const netBalance = moneyOwedToUs - moneyWeOwe;
 
   const topDebtors = Array.from(partnerBalances.values())
     .filter((p) => p.balance > 0)
@@ -80,28 +98,28 @@ const Dashboard = () => {
       action: () => navigate("/partners"),
     },
     {
-      label: filterType === "supplier" ? "المشتريات" : "المديونيات",
-      value: totalDebit.toLocaleString("ar-EG"),
+      label: "فلوس لينا (العملاء)",
+      value: moneyOwedToUs.toLocaleString("ar-EG"),
+      icon: Wallet,
+      color: "text-success", // أخضر عشان دي فلوس داخلة
+      bg: "bg-success/10",
+      action: () => toggle("debtors"),
+    },
+    {
+      label: "فلوس علينا (الموردين)",
+      value: moneyWeOwe.toLocaleString("ar-EG"),
       icon: ShoppingCart,
-      color: "text-destructive",
+      color: "text-destructive", // أحمر عشان دي التزامات
       bg: "bg-destructive/10",
       action: () => toggle("debtors"),
     },
     {
-      label: filterType === "supplier" ? "المدفوع لهم" : "المدفوعات",
-      value: totalCredit.toLocaleString("ar-EG"),
-      icon: Wallet,
-      color: "text-success",
-      bg: "bg-success/10",
-      action: () => toggle("recent"),
-    },
-    {
-      label: "صافي الأرصدة",
+      label: "الموقف المالي (الصافي)",
       value: netBalance.toLocaleString("ar-EG"),
       icon: Scale,
-      color: netBalance > 0 ? "text-destructive" : "text-success",
-      bg: netBalance > 0 ? "bg-destructive/10" : "bg-success/10",
-      action: () => toggle("debtors"),
+      color: netBalance >= 0 ? "text-success" : "text-destructive",
+      bg: netBalance >= 0 ? "bg-success/10" : "bg-destructive/10",
+      action: () => toggle("recent"),
     },
   ];
 
@@ -137,7 +155,7 @@ const Dashboard = () => {
                   <kpi.icon className={cn("h-3.5 w-3.5", kpi.color)} />
                 </div>
               </div>
-              <div className={cn("text-lg font-extrabold tracking-tight", kpi.color)}>{kpi.value}</div>
+              <div className={cn("text-lg font-extrabold tracking-tight", kpi.color)} dir="ltr" style={{textAlign: "right"}}>{kpi.value}</div>
             </CardContent>
           </Card>
         ))}
