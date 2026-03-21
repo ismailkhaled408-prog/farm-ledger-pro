@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { Users, ChevronDown, ChevronUp, ShoppingCart, Wallet, Scale, CalendarIcon } from "lucide-react";
+import { Users, ChevronDown, ChevronUp, ShoppingCart, Wallet, Scale, CalendarIcon, TrendingUp, TrendingDown } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,6 @@ const Dashboard = () => {
       .map((p) => p.id) ?? []
   );
 
-  // تحديث: فلترة العمليات بالتاريخ بالإضافة لنوع الشريك
   const filteredTransactions = transactions?.filter((t) => {
     if (!filteredPartnerIds.has(t.partner_id)) return false;
     if (dateFrom && t.date < format(dateFrom, "yyyy-MM-dd")) return false;
@@ -64,6 +63,8 @@ const Dashboard = () => {
   // الحسابات المفصولة
   let moneyOwedToUs = 0; // فلوس لينا (عند العملاء)
   let moneyWeOwe = 0; // فلوس علينا (للموردين)
+  let totalCollected = 0; // إجمالي المحصل من العملاء
+  let totalPaid = 0; // إجمالي المدفوع للموردين
 
   const partnerBalances = new Map<string, { name: string; balance: number; type: string }>();
   
@@ -76,6 +77,13 @@ const Dashboard = () => {
     // الميزانية لكل شريك
     existing.balance += Number(t.debit) - Number(t.credit);
     partnerBalances.set(t.partner_id, existing);
+
+    // حساب الكاش (المحصل والمدفوع) من خانة الدفعيات (credit)
+    if (type === "client") {
+      totalCollected += Number(t.credit);
+    } else if (type === "supplier") {
+      totalPaid += Number(t.credit);
+    }
   });
 
   // تجميع الفلوس بناءً على نوع الشريك
@@ -114,16 +122,8 @@ const Dashboard = () => {
       label: "فلوس لينا (العملاء)",
       value: moneyOwedToUs.toLocaleString("ar-EG"),
       icon: Wallet,
-      color: "text-success", // أخضر عشان دي فلوس داخلة
+      color: "text-success",
       bg: "bg-success/10",
-      action: () => toggle("debtors"),
-    },
-    {
-      label: "فلوس علينا (الموردين)",
-      value: moneyWeOwe.toLocaleString("ar-EG"),
-      icon: ShoppingCart,
-      color: "text-destructive", // أحمر عشان دي التزامات
-      bg: "bg-destructive/10",
       action: () => toggle("debtors"),
     },
     {
@@ -132,6 +132,30 @@ const Dashboard = () => {
       icon: Scale,
       color: netBalance >= 0 ? "text-success" : "text-destructive",
       bg: netBalance >= 0 ? "bg-success/10" : "bg-destructive/10",
+      action: () => toggle("recent"),
+    },
+    {
+      label: "فلوس علينا (الموردين)",
+      value: moneyWeOwe.toLocaleString("ar-EG"),
+      icon: ShoppingCart,
+      color: "text-destructive",
+      bg: "bg-destructive/10",
+      action: () => toggle("debtors"),
+    },
+    {
+      label: "إجمالي المحصل",
+      value: totalCollected.toLocaleString("ar-EG"),
+      icon: TrendingUp,
+      color: "text-success",
+      bg: "bg-success/10",
+      action: () => toggle("recent"),
+    },
+    {
+      label: "إجمالي المدفوع",
+      value: totalPaid.toLocaleString("ar-EG"),
+      icon: TrendingDown,
+      color: "text-destructive",
+      bg: "bg-destructive/10",
       action: () => toggle("recent"),
     },
   ];
@@ -186,7 +210,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* KPI Cards - 2x2 grid */}
+      {/* KPI Cards - Grid */}
       <div className="grid grid-cols-2 gap-2.5">
         {kpis.map((kpi) => (
           <Card
