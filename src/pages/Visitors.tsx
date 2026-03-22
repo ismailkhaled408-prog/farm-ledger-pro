@@ -1,14 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Monitor, Smartphone, Globe } from "lucide-react";
+import { ArrowRight, Monitor, Smartphone, Globe, Tablet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
+import { useEffect } from "react";
 
 const Visitors = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { data: visitors, isLoading } = useQuery({
     queryKey: ["visitors"],
@@ -23,16 +25,31 @@ const Visitors = () => {
     },
   });
 
+  // Realtime subscription
+  useEffect(() => {
+    const channel = supabase
+      .channel("visitors-realtime")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "visitors" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["visitors"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
   const getDeviceIcon = (ua: string | null) => {
     if (!ua) return Globe;
     const lower = ua.toLowerCase();
-    if (lower.includes("mobile") || lower.includes("iphone") || lower.includes("android")) return Smartphone;
-    return Monitor;
-  };
-
-  const getDeviceName = (ua: string | null) => {
-    if (!ua) return "غير معروف";
-    return ua; // Now pre-parsed by edge function
+    if (lower.includes("ipad") || lower.includes("tablet")) return Tablet;
+    if (lower.includes("iphone") || lower.includes("android") || lower.includes("sm-") || lower.includes("pixel") || lower.includes("redmi") || lower.includes("samsung")) return Smartphone;
+    if (lower.includes("windows") || lower.includes("mac") || lower.includes("linux")) return Monitor;
+    return Smartphone;
   };
 
   return (
@@ -46,7 +63,7 @@ const Visitors = () => {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        آخر 100 زيارة للتطبيق
+        آخر 100 زيارة • تحديث تلقائي 🟢
       </p>
 
       {isLoading ? (
@@ -64,9 +81,9 @@ const Visitors = () => {
                     <DeviceIcon className="h-4 w-4 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold truncate">{getDeviceName(v.user_agent)}</p>
+                    <p className="text-xs font-bold truncate">{v.user_agent || "غير معروف"}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px] text-muted-foreground font-mono">{v.ip_address || "غير معروف"}</span>
+                      <span className="text-[10px] text-muted-foreground font-mono">{v.ip_address || "—"}</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-0.5">
                       {format(new Date(v.visited_at), "dd MMMM yyyy - hh:mm a", { locale: ar })}
