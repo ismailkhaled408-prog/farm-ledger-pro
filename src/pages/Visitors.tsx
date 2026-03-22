@@ -32,13 +32,7 @@ const Visitors = () => {
 
   const getDeviceName = (ua: string | null) => {
     if (!ua) return "غير معروف";
-    const lower = ua.toLowerCase();
-    if (lower.includes("iphone")) return "iPhone";
-    if (lower.includes("android")) return "Android";
-    if (lower.includes("windows")) return "Windows";
-    if (lower.includes("mac")) return "Mac";
-    if (lower.includes("linux")) return "Linux";
-    return "متصفح";
+    return ua; // Now pre-parsed by edge function
   };
 
   return (
