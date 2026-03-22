@@ -24,6 +24,15 @@ const Dashboard = () => {
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
 
+  // Log visit silently
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ page: "/" }),
+    }).catch(() => {});
+  }, []);
+
   const { data: partners } = useQuery({
     queryKey: ["partners"],
     queryFn: async () => {
