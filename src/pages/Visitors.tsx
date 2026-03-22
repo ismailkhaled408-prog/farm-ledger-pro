@@ -64,11 +64,9 @@ const Visitors = () => {
                     <DeviceIcon className="h-4 w-4 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold">{v.ip_address || "غير معروف"}</span>
-                      <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded-full">
-                        {getDeviceName(v.user_agent)}
-                      </span>
+                    <p className="text-xs font-bold truncate">{getDeviceName(v.user_agent)}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[10px] text-muted-foreground font-mono">{v.ip_address || "غير معروف"}</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground mt-0.5">
                       {format(new Date(v.visited_at), "dd MMMM yyyy - hh:mm a", { locale: ar })}
