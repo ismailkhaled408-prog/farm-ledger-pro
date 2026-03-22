@@ -5,48 +5,48 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-function parseDevice(ua: string): string {
+// iPhone model detection by screen dimensions + pixel ratio
+function guessIPhoneModel(w: number, h: number, dpr: number): string {
+  const key = `${w}x${h}x${dpr}`;
+  const map: Record<string, string> = {
+    "430x932x3": "iPhone 14 Pro Max / 15 Pro Max",
+    "393x852x3": "iPhone 14 Pro / 15 Pro / 16",
+    "428x926x3": "iPhone 12 Pro Max / 13 Pro Max / 14 Plus",
+    "390x844x3": "iPhone 12 / 12 Pro / 13 / 13 Pro / 14",
+    "375x812x3": "iPhone X / XS / 11 Pro / 12 Mini / 13 Mini",
+    "414x896x3": "iPhone XS Max / 11 Pro Max",
+    "414x896x2": "iPhone XR / 11",
+    "414x736x3": "iPhone 6+ / 7+ / 8+",
+    "375x667x2": "iPhone 6 / 7 / 8 / SE2 / SE3",
+    "320x568x2": "iPhone SE 1st gen / 5s",
+    "402x874x3": "iPhone 16 Pro",
+    "440x956x3": "iPhone 16 Pro Max",
+  };
+  return map[key] || "iPhone";
+}
+
+function parseDevice(ua: string, screen?: { w: number; h: number; dpr: number }): string {
   const lower = ua.toLowerCase();
-  
-  // Detect specific phone models
+
   if (lower.includes("iphone")) {
-    const match = ua.match(/iPhone\s*(?:OS\s*)?(\d+[_.\d]*)/i);
-    const ver = match ? ` (iOS ${match[1].replace(/_/g, ".")})` : "";
-    return `iPhone${ver}`;
+    if (screen) return guessIPhoneModel(screen.w, screen.h, screen.dpr);
+    return "iPhone";
   }
-  if (lower.includes("ipad")) {
-    const match = ua.match(/iPad.*?OS\s*(\d+[_.\d]*)/i);
-    const ver = match ? ` (iPadOS ${match[1].replace(/_/g, ".")})` : "";
-    return `iPad${ver}`;
-  }
+  if (lower.includes("ipad")) return "iPad";
   if (lower.includes("android")) {
-    const verMatch = ua.match(/Android\s*([\d.]+)/i);
-    const ver = verMatch ? verMatch[1] : "";
-    // Try to get device model
     const modelMatch = ua.match(/;\s*([^;)]+)\s*Build/i);
-    const model = modelMatch ? modelMatch[1].trim() : "";
-    if (model) return `${model} (Android ${ver})`;
-    return `Android ${ver}`;
+    if (modelMatch) return modelMatch[1].trim();
+    return "Android";
   }
-  if (lower.includes("windows")) {
-    const match = ua.match(/Windows NT\s*([\d.]+)/i);
-    const verMap: Record<string, string> = { "10.0": "10/11", "6.3": "8.1", "6.2": "8", "6.1": "7" };
-    const ver = match ? verMap[match[1]] || match[1] : "";
-    return `Windows ${ver}`;
-  }
-  if (lower.includes("macintosh") || lower.includes("mac os")) {
-    const match = ua.match(/Mac OS X\s*([\d_]+)/i);
-    const ver = match ? match[1].replace(/_/g, ".") : "";
-    return `Mac${ver ? ` (macOS ${ver})` : ""}`;
-  }
+  if (lower.includes("windows")) return "Windows PC";
+  if (lower.includes("macintosh")) return "Mac";
   if (lower.includes("linux")) return "Linux";
-  
-  return "متصفح غير معروف";
+  return "غير معروف";
 }
 
 function parseBrowser(ua: string): string {
   if (ua.includes("Edg/")) return "Edge";
-  if (ua.includes("OPR/") || ua.includes("Opera")) return "Opera";
+  if (ua.includes("OPR/")) return "Opera";
   if (ua.includes("Chrome/") && !ua.includes("Edg/")) return "Chrome";
   if (ua.includes("Safari/") && !ua.includes("Chrome/")) return "Safari";
   if (ua.includes("Firefox/")) return "Firefox";
@@ -83,13 +83,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    const device = parseDevice(userAgent);
+    const screen = body.screen; // { w, h, dpr }
+    const device = parseDevice(userAgent, screen);
     const browser = parseBrowser(userAgent);
-    const deviceInfo = browser ? `${device} - ${browser}` : device;
+    const label = browser ? `${device} • ${browser}` : device;
 
     await supabase.from("visitors").insert({
       ip_address: ip,
-      user_agent: deviceInfo,
+      user_agent: label,
       page: body.page || "/",
     });
 

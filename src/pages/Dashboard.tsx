@@ -29,7 +29,14 @@ const Dashboard = () => {
     fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-visit`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-      body: JSON.stringify({ page: "/" }),
+      body: JSON.stringify({
+        page: "/",
+        screen: {
+          w: window.screen.width,
+          h: window.screen.height,
+          dpr: window.devicePixelRatio || 1,
+        },
+      }),
     }).catch(() => {});
   }, []);
 
