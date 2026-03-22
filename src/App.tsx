@@ -10,6 +10,7 @@ import Partners from "./pages/Partners";
 import NewTransaction from "./pages/NewTransaction";
 import Statistics from "./pages/Statistics";
 import Settings from "./pages/Settings";
+import Visitors from "./pages/Visitors";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
             <Route path="/transactions/new" element={<NewTransaction />} />
             <Route path="/statistics" element={<Statistics />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/visitors-log" element={<Visitors />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

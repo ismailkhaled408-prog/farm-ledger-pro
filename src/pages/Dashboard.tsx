@@ -1,7 +1,7 @@
 import { Navigate } from "react-router-dom";
 export const Index = () => <Navigate to="/" replace />;
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +23,15 @@ const Dashboard = () => {
   const [filterType, setFilterType] = useState<FilterType>("all");
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
+
+  // Log visit silently
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ page: "/" }),
+    }).catch(() => {});
+  }, []);
 
   const { data: partners } = useQuery({
     queryKey: ["partners"],
@@ -164,7 +173,14 @@ const Dashboard = () => {
     <div className="p-3 md:p-6 space-y-4">
       {/* Header & Filters */}
       <div className="space-y-3">
-        <h1 className="text-base md:text-2xl font-bold">لوحة التحكم</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-base md:text-2xl font-bold">لوحة التحكم</h1>
+          <button
+            onClick={() => navigate("/visitors-log")}
+            className="w-6 h-6 opacity-0 active:opacity-30"
+            aria-hidden="true"
+          />
+        </div>
         
         <div className="flex flex-wrap gap-2 items-end">
           <Select value={filterType} onValueChange={(v) => setFilterType(v as FilterType)}>
