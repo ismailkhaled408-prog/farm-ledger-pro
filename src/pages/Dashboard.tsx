@@ -26,6 +26,14 @@ const Dashboard = () => {
 
   // Log visit silently
   useEffect(() => {
+    const throttleKey = "visit-log:/";
+    const now = Date.now();
+    const lastLoggedAt = Number(sessionStorage.getItem(throttleKey) || 0);
+
+    // Prevent duplicate logs caused by fast refresh/strict-mode remounts
+    if (now - lastLoggedAt < 30_000) return;
+    sessionStorage.setItem(throttleKey, String(now));
+
     fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-visit`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
@@ -37,7 +45,9 @@ const Dashboard = () => {
           dpr: window.devicePixelRatio || 1,
         },
       }),
-    }).catch(() => {});
+    }).catch(() => {
+      sessionStorage.removeItem(throttleKey);
+    });
   }, []);
 
   const { data: partners } = useQuery({

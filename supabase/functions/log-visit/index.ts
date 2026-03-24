@@ -63,18 +63,35 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const userAgent = req.headers.get("user-agent") || "unknown";
     const forwarded = req.headers.get("x-forwarded-for");
     const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+    const page = typeof body?.page === "string" ? body.page : "/";
 
-    // Deduplicate: skip if same IP visited in last 5 minutes
-    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const rawScreen = body?.screen;
+    const screen =
+      rawScreen &&
+      typeof rawScreen.w === "number" &&
+      typeof rawScreen.h === "number" &&
+      typeof rawScreen.dpr === "number"
+        ? { w: rawScreen.w, h: rawScreen.h, dpr: rawScreen.dpr }
+        : undefined;
+
+    const device = parseDevice(userAgent, screen);
+    const browser = parseBrowser(userAgent);
+    const label = browser ? `${device} • ${browser}` : device;
+    const visitBucket = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+
+    // Deduplicate: skip only same IP + same device + same page in last minute
+    const oneMinAgo = new Date(Date.now() - 60 * 1000).toISOString();
     const { data: recent } = await supabase
       .from("visitors")
       .select("id")
       .eq("ip_address", ip)
-      .gte("visited_at", fiveMinAgo)
+      .eq("user_agent", label)
+      .eq("page", page)
+      .gte("visited_at", oneMinAgo)
       .limit(1);
 
     if (recent && recent.length > 0) {
@@ -83,16 +100,22 @@ Deno.serve(async (req) => {
       });
     }
 
-    const screen = body.screen; // { w, h, dpr }
-    const device = parseDevice(userAgent, screen);
-    const browser = parseBrowser(userAgent);
-    const label = browser ? `${device} • ${browser}` : device;
-
-    await supabase.from("visitors").insert({
+    const { error: insertError } = await supabase.from("visitors").insert({
       ip_address: ip,
       user_agent: label,
-      page: body.page || "/",
+      page,
+      visit_bucket: visitBucket,
     });
+
+    if (insertError) {
+      if (insertError.code === "23505") {
+        return new Response(JSON.stringify({ ok: true, skipped: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      throw insertError;
+    }
 
     return new Response(JSON.stringify({ ok: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
