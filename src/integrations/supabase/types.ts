@@ -115,6 +115,7 @@ export type Database = {
           ip_address: string | null
           page: string | null
           user_agent: string | null
+          visit_bucket: string
           visited_at: string
         }
         Insert: {
@@ -122,6 +123,7 @@ export type Database = {
           ip_address?: string | null
           page?: string | null
           user_agent?: string | null
+          visit_bucket?: string
           visited_at?: string
         }
         Update: {
@@ -129,6 +131,7 @@ export type Database = {
           ip_address?: string | null
           page?: string | null
           user_agent?: string | null
+          visit_bucket?: string
           visited_at?: string
         }
         Relationships: []
