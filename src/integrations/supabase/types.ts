@@ -22,6 +22,7 @@ export type Database = {
           business_subtitle_en: string
           id: string
           products: Json | null
+          section: string
           updated_at: string
         }
         ComputedFields: never
@@ -32,6 +33,7 @@ export type Database = {
           business_subtitle_en?: string
           id?: string
           products?: Json | null
+          section?: string
           updated_at?: string
         }
         Update: {
@@ -41,6 +43,7 @@ export type Database = {
           business_subtitle_en?: string
           id?: string
           products?: Json | null
+          section?: string
           updated_at?: string
         }
         Relationships: []
@@ -52,6 +55,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          section: string
           type: Database["public"]["Enums"]["partner_type"]
         }
         ComputedFields: never
@@ -61,6 +65,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          section?: string
           type?: Database["public"]["Enums"]["partner_type"]
         }
         Update: {
@@ -69,38 +74,54 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          section?: string
           type?: Database["public"]["Enums"]["partner_type"]
         }
         Relationships: []
       }
       transactions: {
         Row: {
+          code: string | null
           created_at: string
           credit: number
           date: string
           debit: number
           description: string
           id: string
+          operation_type: string
           partner_id: string
+          quantity: number | null
+          section: string
+          unit_price: number | null
         }
         ComputedFields: never
         Insert: {
+          code?: string | null
           created_at?: string
           credit?: number
           date?: string
           debit?: number
           description: string
           id?: string
+          operation_type?: string
           partner_id: string
+          quantity?: number | null
+          section?: string
+          unit_price?: number | null
         }
         Update: {
+          code?: string | null
           created_at?: string
           credit?: number
           date?: string
           debit?: number
           description?: string
           id?: string
+          operation_type?: string
           partner_id?: string
+          quantity?: number | null
+          section?: string
+          unit_price?: number | null
         }
         Relationships: [
           {
